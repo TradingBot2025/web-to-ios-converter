@@ -23,6 +23,11 @@ on:
         required: false
         type: string
         default: "#0b7a6e"
+      orientation:
+        description: "Orientation Portrait / Landscape / Automatic"
+        required: false
+        type: string
+        default: "Automatic"
       logo_url:
         description: "Logo image link (https://.../logo.png) - becomes the iPhone app icon + launch screen logo. Leave blank to auto-detect your website icon."
         required: false
@@ -53,15 +58,12 @@ on:
       - "ios-app/**"
       - ".github/workflows/build-ipa.yml"
 
-
 permissions:
   contents: write
-
 
 concurrency:
   group: build-ipa
   cancel-in-progress: true
-
 
 jobs:
   build-ipa:
@@ -72,6 +74,7 @@ jobs:
       APP_URL: ${{ inputs.app_url }}
       BUNDLE_ID: ${{ inputs.bundle_id }}
       THEME_COLOR: ${{ inputs.theme_color }}
+      ORIENTATION: ${{ inputs.orientation }}
       LOGO_URL: ${{ inputs.logo_url }}
       LOGO_DATA_URL: ${{ inputs.logo_data_url }}
       IPA_NAME: ${{ inputs.ipa_name }}
@@ -79,15 +82,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-
       - name: Configure app from inputs
         run: |
           APP_NAME="${APP_NAME:-WebToiOS}"
           APP_URL="${APP_URL:-https://web-to-ios-converter.vercel.app}"
           BUNDLE_ID="${BUNDLE_ID:-com.webtoios.app}"
           THEME_COLOR="${THEME_COLOR:-#0b7a6e}"
-          export APP_NAME APP_URL BUNDLE_ID THEME_COLOR
+          ORIENTATION="${ORIENTATION:-Automatic}"
+          export APP_NAME APP_URL BUNDLE_ID THEME_COLOR ORIENTATION
           echo "App: $APP_NAME $APP_URL $BUNDLE_ID $THEME_COLOR"
+          echo "Orientation: $ORIENTATION"
           echo "Logo URL set: $([ -n "$LOGO_URL" ] && echo yes || echo no) | Uploaded logo set: $([ -n "$LOGO_DATA_URL" ] && echo yes || echo no)"
           printf '{\n  "name": "%s",\n  "url": "%s",\n  "bundleId": "%s",\n  "themeColor": "%s"\n}\n' "$APP_NAME" "$APP_URL" "$BUNDLE_ID" "$THEME_COLOR" > ios-app/Sources/app-config.json
           cat ios-app/Sources/app-config.json
@@ -102,6 +106,26 @@ jobs:
           p.write_text(t)
           PY
           grep -A1 CFBundleDisplayName ios-app/Info.plist
+          python3 - "$ORIENTATION" <<'PY'
+          import pathlib, re, sys
+          orient = sys.argv[1] if len(sys.argv) > 1 else "Automatic"
+          vals = []
+          if orient == "Portrait":
+              vals = ["UIInterfaceOrientationPortrait"]
+          elif orient == "Landscape":
+              vals = ["UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
+          if vals:
+              p = pathlib.Path("ios-app/Info.plist")
+              t = p.read_text()
+              lines = "".join("<string>" + v + "</string>\n" for v in vals)
+              arr = "<array>\n" + lines + "</array>"
+              t = re.sub(r"<array>.*?</array>", arr, t, flags=re.S)
+              p.write_text(t)
+              print("Orientations set to", vals)
+          else:
+              print("Orientation Automatic - keeping defaults")
+          PY
+          grep -A5 UISupportedInterfaceOrientations ios-app/Info.plist || true
           python3 - "$THEME_COLOR" <<'PY'
           import pathlib, re, sys
           theme = sys.argv[1] if len(sys.argv) > 1 else "#0b7a6e"
@@ -115,7 +139,6 @@ jobs:
               print("LaunchScreen background set to", theme)
           PY
 
-
       - name: Generate app icon + launch logo from your logo
         run: |
           export APP_NAME="${APP_NAME:-WebToiOS}"
@@ -125,7 +148,6 @@ jobs:
           python3 .github/scripts/generate-icon.py
           ls -lh ios-app/Sources/Assets.xcassets/AppIcon.appiconset/ ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/
           python3 -c "from PIL import Image; print('AppIcon size:', Image.open('ios-app/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png').size); print('LaunchLogo size:', Image.open('ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png').size)"
-
 
       - name: Install XcodeGen
         run: |
@@ -146,13 +168,11 @@ jobs:
           xcodegen --version
           xcodebuild -version
 
-
       - name: Generate Xcode project
         run: |
           ls -R ios-app
           xcodegen generate --spec ios-app/project.yml
           ls -la ios-app
-
 
       - name: Build unsigned app for iPhoneOS
         run: |
@@ -166,7 +186,6 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             ONLY_ACTIVE_ARCH=NO \
             build
-
 
       - name: Package unsigned .ipa (Payload/*.app)
         run: |
@@ -187,13 +206,11 @@ jobs:
           unzip -l "$IPA_NAME"
           unzip -l "$IPA_NAME" | grep -i -E "Assets|\.car|AppIcon" || echo "(icon assets compiled into the .app - see ls above)"
 
-
       - uses: actions/upload-artifact@v4
         with:
           name: WebToiOS-Unsigned-IPA
           path: "*.ipa"
           retention-days: 30
-
 
       - name: Publish release with IPA
         if: github.event_name == 'workflow_dispatch' && inputs.create_release
