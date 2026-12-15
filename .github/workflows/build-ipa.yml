@@ -23,6 +23,16 @@ on:
         required: false
         type: string
         default: "#0b7a6e"
+      logo_url:
+        description: "Logo image link (https://.../logo.png) - becomes the iPhone app icon + launch screen logo. Leave blank to auto-detect your website icon."
+        required: false
+        type: string
+        default: ""
+      logo_data_url:
+        description: "Uploaded logo as data:image base64 (from the web form file upload). Leave blank if you used Logo image link."
+        required: false
+        type: string
+        default: ""
       ipa_name:
         description: "IPA file name"
         required: false
@@ -59,6 +69,8 @@ jobs:
       APP_URL: ${{ inputs.app_url }}
       BUNDLE_ID: ${{ inputs.bundle_id }}
       THEME_COLOR: ${{ inputs.theme_color }}
+      LOGO_URL: ${{ inputs.logo_url }}
+      LOGO_DATA_URL: ${{ inputs.logo_data_url }}
       IPA_NAME: ${{ inputs.ipa_name }}
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
@@ -70,7 +82,9 @@ jobs:
           APP_URL="${APP_URL:-https://web-to-ios-converter.vercel.app}"
           BUNDLE_ID="${BUNDLE_ID:-com.webtoios.app}"
           THEME_COLOR="${THEME_COLOR:-#0b7a6e}"
+          export APP_NAME APP_URL BUNDLE_ID THEME_COLOR
           echo "App: $APP_NAME $APP_URL $BUNDLE_ID $THEME_COLOR"
+          echo "Logo URL set: $([ -n "$LOGO_URL" ] && echo yes || echo no) | Uploaded logo set: $([ -n "$LOGO_DATA_URL" ] && echo yes || echo no)"
           printf '{\n  "name": "%s",\n  "url": "%s",\n  "bundleId": "%s",\n  "themeColor": "%s"\n}\n' "$APP_NAME" "$APP_URL" "$BUNDLE_ID" "$THEME_COLOR" > ios-app/Sources/app-config.json
           cat ios-app/Sources/app-config.json
           sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER: .*/PRODUCT_BUNDLE_IDENTIFIER: $BUNDLE_ID/" ios-app/project.yml
@@ -84,6 +98,28 @@ jobs:
           p.write_text(t)
           PY
           grep -A1 CFBundleDisplayName ios-app/Info.plist
+          python3 - "$THEME_COLOR" <<'PY'
+          import pathlib, re, sys
+          theme = sys.argv[1] if len(sys.argv) > 1 else "#0b7a6e"
+          m = re.fullmatch(r"#([0-9a-fA-F]{6})", theme or "")
+          if m:
+              r = int(m.group(1)[0:2], 16)/255; g = int(m.group(1)[2:4], 16)/255; b = int(m.group(1)[4:6], 16)/255
+              p = pathlib.Path("ios-app/Sources/LaunchScreen.storyboard")
+              t = p.read_text()
+              t = re.sub(r'(<color key="backgroundColor"[^>]*red=")[^"]+(" green=")[^"]+(" blue=")[^"]+', r'\g<1>'+str(r)+r'\g<2>'+str(g)+r'\g<3>'+str(b), t, count=1)
+              p.write_text(t)
+              print("LaunchScreen background set to", theme)
+          PY
+
+      - name: Generate app icon + launch logo from your logo
+        run: |
+          export APP_NAME="${APP_NAME:-WebToiOS}"
+          export APP_URL="${APP_URL:-https://web-to-ios-converter.vercel.app}"
+          export THEME_COLOR="${THEME_COLOR:-#0b7a6e}"
+          python3 -m pip install --quiet Pillow || python3 -m pip install --quiet --break-system-packages Pillow || pip3 install --quiet Pillow
+          python3 .github/scripts/generate-icon.py
+          ls -lh ios-app/Sources/Assets.xcassets/AppIcon.appiconset/ ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/
+          python3 -c "from PIL import Image; print('AppIcon size:', Image.open('ios-app/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png').size); print('LaunchLogo size:', Image.open('ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png').size)"
 
       - name: Install XcodeGen
         run: |
@@ -131,12 +167,16 @@ jobs:
           echo "App found: $APP"
           ls -la "$APP"
           cat "$APP/app-config.json" || true
+          echo "--- App bundle icon / launch assets ---"
+          ls -lh "$APP"/*.car "$APP"/AppIcon* 2>/dev/null || true
+          grep -A1 -E "CFBundleIconName|UILaunchStoryboardName" "$APP/Info.plist" || true
           rm -rf Payload
           mkdir Payload
           cp -R "$APP" Payload/
           zip -qr "$IPA_NAME" Payload
           ls -lh "$IPA_NAME"
-          unzip -l "$IPA_NAME" | head -n 50
+          unzip -l "$IPA_NAME"
+          unzip -l "$IPA_NAME" | grep -i -E "Assets|\.car|AppIcon" || echo "(icon assets compiled into the .app - see ls above)"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -155,4 +195,4 @@ jobs:
           APP_URL="${APP_URL:-https://web-to-ios-converter.vercel.app}"
           gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
           sleep 3
-          gh release create "$RELEASE_TAG" "$IPA_NAME" --title "$APP_NAME Unsigned IPA $RELEASE_TAG" --notes "Unsigned .ipa for $APP_NAME ($APP_URL). Before signing, unzip and edit Payload/*.app/app-config.json to set your app name, website URL and theme colour. Sign at install time with YOUR Apple ID using AltStore, SideStore, Sideloadly or Xcode (free Apple ID = 7-day signing), or a paid Apple Developer certificate for longer use. Choose your own signing method at install. Camera, microphone and photo-library permission strings are included in Info.plist for sites using selfie verification, photo uploads and voice/video calls in the WKWebView."
+          gh release create "$RELEASE_TAG" "$IPA_NAME" --title "$APP_NAME Unsigned IPA $RELEASE_TAG" --notes "Unsigned .ipa for $APP_NAME ($APP_URL), built full-screen for modern iPhone/iPad sizes (LaunchScreen included - no black bars / letterboxing). The app icon and launch-screen logo were generated from the logo you provided, or auto-detected from your website icon, or made from your app initial + theme colour. Before signing, unzip and edit Payload/*.app/app-config.json to set your app name, website URL and theme colour. Sign at install time with YOUR Apple ID using AltStore, SideStore, Sideloadly or Xcode (free Apple ID = 7-day signing), or a paid Apple Developer certificate for longer use. Choose your own signing method at install. Camera, microphone and photo-library permission strings are included in Info.plist for sites using selfie verification, photo uploads and voice/video calls in the WKWebView."
