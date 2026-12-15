@@ -9,28 +9,32 @@ export default function Home() {
     try {
       const res = await fetch('/api/build', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
       });
       const data = await res.json();
-      setStatus(data.message);
+      setStatus(data.message + (data.downloadLink ? ` Download: ${data.downloadLink}` : ''));
     } catch (e) {
       setStatus('Error building app.');
     }
   };
 
   return (
-    <div style={{ padding: '50px', fontFamily: 'sans-serif' }}>
+    <div style={{ padding: '50px', fontFamily: 'sans-serif', maxWidth: '600px', margin: '0 auto' }}>
       <h1>Web to iOS Converter</h1>
+      <p>Enter your website URL to generate an iOS build.</p>
       <input 
         value={url} 
         onChange={(e) => setUrl(e.target.value)} 
-        placeholder="Enter website URL"
-        style={{ width: '300px', padding: '10px' }}
+        placeholder="https://example.com"
+        style={{ width: '100%', padding: '12px', marginBottom: '10px' }}
       />
-      <button onClick={buildApp} style={{ padding: '10px 20px', marginLeft: '10px' }}>
-        Build iOS App
+      <button onClick={buildApp} style={{ padding: '10px 20px', cursor: 'pointer', backgroundColor: '#0070f3', color: 'white', border: 'none', borderRadius: '5px' }}>
+        Generate & Build iOS App
       </button>
-      <p>{status}</p>
+      <div style={{ marginTop: '20px', padding: '15px', background: '#f4f4f4', borderRadius: '5px' }}>
+        <strong>Status:</strong> {status}
+      </div>
     </div>
   );
 }
