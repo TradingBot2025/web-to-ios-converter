@@ -22,6 +22,13 @@
 	<string>1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- LaunchScreen storyboard is REQUIRED for full-screen on modern iPhones/iPads.
+	     Without a launch screen iOS letterboxes the app (black bars, old screen size). -->
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<!-- App icon asset catalog, generated in CI from the user's logo (or site icon / name+colour). -->
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>NSCameraUsageDescription</key>
 	<string>This app uses the camera for profile photos, selfie verification and video calls.</string>
 	<key>NSMicrophoneUsageDescription</key>
