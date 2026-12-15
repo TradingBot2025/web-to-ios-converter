@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WebToiOS — Turn your website into an iOS app</title>
-<meta name="description" content="Free web to iOS app converter for iPhone and iPad. Generate a PWA manifest, Capacitor iOS (Xcode) project, Info.plist and install steps.">
+<meta name="description" content="Free web to iOS app converter for iPhone and iPad. Paste your link and details, we build a real unsigned .ipa automatically in the background, plus instant PWA/Capacitor files.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -32,25 +32,31 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 </style></head><body>
 <header><div class="logo">🍎 WebTo<span>iOS</span></div><nav><a href="#build">Build</a><a href="#install">Install on iPhone</a><a href="#sign">Signing</a><a href="#how">How it works</a></nav><button class="btn" onclick="document.getElementById('url').focus()">Create iOS App</button></header>
 <main class="wrap"><section>
-<span class="pill">● Free • No signup • iOS only (iPhone &amp; iPad) • Works in your browser</span>
+<span class="pill">● Free • No signup • iOS only (iPhone &amp; iPad) • Automatic .ipa build</span>
 <h1>Turn your website into an <em>iOS app.</em></h1>
-<p class="sub">Paste a link, generate a complete installable iOS app package — PWA manifest, Capacitor iOS project (Xcode), Info.plist and build guide — in seconds. Built for iPhone and iPad only.</p>
+<p class="sub">Paste your link and details below — we build a real unsigned <b>.ipa</b> for your exact site automatically in the background (usually 1–2 minutes) and show the download right here on this page. Instant PWA files are ready immediately too.</p>
 <div class="card" id="ipa" style="margin:18px 0;border-color:#c8f169">
 <h3 style="margin-top:0;color:#fff">⬇ Download ready-built .ipa (unsigned — sign it yourself)</h3>
-<p class="small" style="line-height:1.6;color:#ccc">Complete native iOS app (full-screen WKWebView), 35.8 KB. Apple requires signing with <b>your</b> Apple ID at install time — do it your way: AltStore / SideStore / Sideloadly (free Apple ID, 7-day re-sign), Xcode (free), or paid Apple Developer $99/yr for 1-year / TestFlight / App Store use.</p>
+<p class="small" style="line-height:1.6;color:#ccc">Generic demo app (full-screen WKWebView), 35.8 KB. For <b>your</b> site, use the form below — your custom .ipa appears here automatically. Apple requires signing with <b>your</b> Apple ID at install time: AltStore / SideStore / Sideloadly (free, 7-day), Xcode (free), or Apple Developer $99/yr.</p>
 <p><a class="btn" style="display:inline-block;text-decoration:none" href="https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.0.0/WebToiOS-Unsigned.ipa">⬇ Download WebToiOS-Unsigned.ipa</a></p>
-<p class="small"><a href="https://github.com/TradingBot2025/web-to-ios-converter/releases/tag/v1.0.0">Release page &amp; SHA256</a> · Optional before signing: unzip the .ipa and edit <code>Payload/*.app/app-config.json</code> (name, URL, colour).</p>
+<p class="small"><a href="https://github.com/TradingBot2025/web-to-ios-converter/releases/tag/v1.0.0">Release page &amp; SHA256</a></p>
 </div>
 <div class="card" id="build">
 <div class="tabs"><button class="on" onclick="tab(this)">🌐 Website</button><button onclick="tab(this);msg('ZIP mode: unzip your site, host it free on Vercel/Netlify, then paste that https link here.')">📁 ZIP</button><button onclick="tab(this);msg('HTML mode: host your .html file free, then paste its https link here.')">‹› HTML</button></div>
 <label>App name</label><input id="name" value="My App" oninput="sync()">
-<label>Website address</label><input id="url" value="https://example.com" oninput="sync()">
+<label>Website address (link)</label><input id="url" value="https://example.com" oninput="sync()">
 <div class="row"><div><label>Bundle ID (iOS)</label><input id="bundle" value="com.myapp.app" oninput="sync()"></div>
 <div><label>Theme colour</label><input id="color" type="color" value="#0b7a6e" oninput="sync()"></div></div>
 <label>Orientation</label><select id="orient"><option>Portrait</option><option>Landscape</option><option>Automatic</option></select>
 <button class="btn big" id="go" onclick="build()">Build my free iOS app →</button>
-<p class="small">✓ No signup &nbsp; ✓ No watermark &nbsp; ✓ PWA + Capacitor/Xcode files included</p>
-<progress id="prog" value="0" max="100"></progress><div id="log">Ready. Enter a URL and click Build.</div>
+<p class="small">✓ No signup &nbsp; ✓ No watermark &nbsp; ✓ Instant files now + automatic .ipa build (1–2 min)</p>
+<progress id="prog" value="0" max="100"></progress><div id="log">Ready. Enter your link and details, then click Build — the backend builds your .ipa automatically and the download appears on this page.</div>
+<div id="autoBox" style="display:none;margin-top:14px;border:1px solid #c8f169;border-radius:12px;padding:16px;background:#10130a">
+<h3 style="margin:0 0 8px;color:#fff">✅ Your app is ready!</h3>
+<p class="small" id="autoText" style="color:#ccc;line-height:1.6"></p>
+<p><a id="autoIpa" class="btn" style="display:inline-block;text-decoration:none" href="#">⬇ Download your .ipa</a></p>
+<p class="small">Unsigned — sign it with your own Apple ID (AltStore / SideStore / Sideloadly / Xcode) to install on iPhone.</p>
+</div>
 <div class="dl" id="dl">
 <a id="d6" href="https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.0.0/WebToiOS-Unsigned.ipa" download="WebToiOS-Unsigned.ipa">⬇ WebToiOS-Unsigned.ipa — ready-built native iOS app (sign with your Apple ID)</a>
 <a id="d1" download="manifest.json">⬇ manifest.json — instant install on iPhone in Safari (Add to Home Screen)</a>
@@ -62,16 +68,16 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 </div></section>
 <section><div class="phone"><div class="bar" id="bar">☰ My App</div><iframe id="preview" title="preview"></iframe>
 <div class="badge" style="left:-6px;top:90px">📦 <b id="bname">My App</b><br><small>PWA ready · installs now on iPhone</small></div>
-<div class="badge" style="right:-4px;bottom:90px">🍎 <b>.ipa via Xcode</b><br><small>sign with your Apple ID</small></div></div>
+<div class="badge" style="right:-4px;bottom:90px">🍎 <b>.ipa built automatically</b><br><small>sign with your Apple ID</small></div></div>
 <p class="small" style="text-align:center">Live preview of your URL ↑ (some sites block embedding — the app still works)</p>
 <img id="qr" alt="QR to your website" style="display:block;margin:auto;background:#fff;padding:8px;border-radius:12px">
 </section></main>
 <section class="sec" id="install">
 <div class="box" id="how"><h3>1 · Install instantly (no signing)</h3><p><b>iPhone / iPad:</b> Open your link in Safari → Share ⬆ → <b>Add to Home Screen</b>. It installs like a real iOS app, full-screen, no certificate needed.</p></div>
-<div class="box" id="sign"><h3>2 · Real .ipa file (signing)</h3><p>Download the ready-built <a href="https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.0.0/WebToiOS-Unsigned.ipa">WebToiOS-Unsigned.ipa</a>, then sign it your way. Apple only allows .ipa signing with <b>your</b> Apple ID — no website can legally mint a certificate for you. Free route: Xcode (Mac) / AltStore / Sideloadly on PC with your free Apple ID (7-day re-sign). Paid route: Apple Developer $99/yr for a 1-year cert + TestFlight/App Store.</p></div>
-<div class="box"><h3>3 · Build the .ipa</h3><p>Download BUILD_IOS.md above — it contains the exact Capacitor commands:<br><code>npm i @capacitor/core @capacitor/ios<br>npx cap add ios<br>npx cap sync<br>npx cap open ios</code><br>then Archive in Xcode → sign → export .ipa.</p></div>
+<div class="box" id="sign"><h3>2 · Real .ipa file (signing)</h3><p>Your custom .ipa is built automatically by the form above and appears on this page. Then sign it your way — Apple only allows .ipa signing with <b>your</b> Apple ID. Free: AltStore / Sideloadly / Xcode with a free Apple ID (7-day re-sign). Paid: Apple Developer $99/yr for 1-year / TestFlight / App Store.</p></div>
+<div class="box"><h3>3 · How the automatic build works</h3><p>Form → our server starts the iOS builder → it compiles a native app that opens your exact URL full-screen → download appears on this page. No Mac or Xcode needed from you.</p></div>
 </section>
-<footer>WebToiOS Converter · iOS only (iPhone &amp; iPad) · Generates PWA + Capacitor iOS projects · Not affiliated with Apple</footer>
+<footer>WebToiOS Converter · iOS only (iPhone &amp; iPad) · Automatic .ipa build + PWA/Capacitor files · Not affiliated with Apple</footer>
 <script>
 const $=id=>document.getElementById(id);
 function msg(t){$('log').textContent=t}
@@ -80,21 +86,63 @@ function clean(u){if(!/^https?:\/\//.test(u))u='https://'+u;return u}
 function sync(){let u=clean($('url').value.trim()||'https://example.com');$('preview').src=u;$('bar').textContent='☰ '+($('name').value||'My App');$('bar').style.background=$('color').value;$('bname').textContent=$('name').value||'My App';$('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=170x170&data='+encodeURIComponent(u)}
 $('bundle').addEventListener('input',e=>e.target.dataset.touched=1);
 function blob(name,text,type){let a=$(name);a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}))}
+function showReady(j,name,url,bundle){
+ let a=$('autoIpa');a.href=j.download_url;a.download=j.ipa_name||'app.ipa';a.textContent='⬇ Download '+(j.ipa_name||'your .ipa');
+ $('autoText').textContent=name+' built for '+url+' ('+bundle+')'+(j.size?' · '+Math.round(j.size/1024)+' KB':'')+(j.digest?' · SHA256 '+String(j.digest).slice(0,18)+'…':'');
+ $('autoBox').style.display='block';
+ let d6=$('d6');d6.href=j.download_url;d6.download=j.ipa_name||'app.ipa';d6.textContent='⬇ '+(j.ipa_name||'Your .ipa')+' — built automatically for '+name+' (sign with your Apple ID)';
+ $('autoBox').scrollIntoView({behavior:'smooth'});
+}
 async function build(){
  let name=$('name').value.trim()||'My App',url=clean($('url').value.trim()),bundle=$('bundle').value.trim()||'com.myapp.app',color=$('color').value,orient=$('orient').value;
  if(!/^https?:\/\/[^\s]+\.[^\s]+/.test(url)){$('log').textContent='❌ Enter a valid url like https://yoursite.com';return}
- $('dl').style.display='none';let steps=['✓ Validating '+url,'✓ Creating PWA manifest…','✓ Generating Capacitor config for '+bundle+'…','✓ Writing Info.plist ('+orient+')…','✓ Writing build & signing guide…','✓ Packaging downloads…'];$('log').textContent='';
- for(let i=0;i<steps.length;i++){$('prog').value=(i+1)/steps.length*100;$('log').textContent+=steps[i]+String.fromCharCode(10);await new Promise(r=>setTimeout(r,350))}
+ $('dl').style.display='none';$('autoBox').style.display='none';$('go').disabled=true;const oldBtn=$('go').textContent;$('go').textContent='Building… keep this page open';
+ let steps=['✓ Validating '+url,'✓ Creating PWA manifest…','✓ Generating Capacitor config for '+bundle+'…','✓ Writing Info.plist ('+orient+')…','✓ Writing build & signing guide…','✓ Packaging instant downloads…'];$('log').textContent='';
+ for(let i=0;i<steps.length;i++){$('prog').value=(i+1)/steps.length*60;$('log').textContent+=steps[i]+String.fromCharCode(10);await new Promise(r=>setTimeout(r,300))}
  let manifest=JSON.stringify({name:name,short_name:name.slice(0,12),start_url:url,display:'standalone',background_color:'#ffffff',theme_color:color,icons:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,2);
  let cap=JSON.stringify({appId:bundle,appName:name,webDir:'www',server:{url:url,cleartext:false},plugins:{SplashScreen:{launchShowDuration:0}}},null,2);
  let nl=String.fromCharCode(10);
- let plist=['<?xml version="1.0" encoding="UTF-8"?>','<plist version="1.0"><dict><key>CFBundleDisplayName</key><string>'+name+'</string><key>CFBundleIdentifier</key><string>'+bundle+'</string><key>UISupportedInterfaceOrientations</key><array><string>'+(orient=='Landscape'?'UIInterfaceOrientationLandscapeLeft':'UIInterfaceOrientationPortrait')+'</string></array><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict></dict></plist>'].join(nl);
- let guide=['# Build & sign '+name+' (.ipa)','','Site: '+url,'Bundle ID: '+bundle,'','## Ready-built download','Download WebToiOS-Unsigned.ipa: https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.0.0/WebToiOS-Unsigned.ipa','Unzip it and edit Payload/*.app/app-config.json to set your name, URL and colour, then sign it with your own Apple ID (AltStore/SideStore/Sideloadly, Xcode, or paid Developer).','','## A) Instant install (no signing, works today)','iPhone/iPad Safari > Share > Add to Home Screen.','','## B) Real .ipa with Xcode (Mac, free)','1. npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/ios','2. npx cap add ios && npx cap sync','3. npx cap open ios  (Xcode opens)','4. Select your free Apple ID in Signing & Capabilities (your own certificate is created by Xcode)','5. Product > Archive > Distribute > Development > Export .ipa','','## C) Windows/Linux sideload (free Apple ID, 7-day)','Install the unsigned .ipa via AltStore/Sideloadly with YOUR Apple ID. Apple re-signs it on your device.','','## D) 1-year / App Store','Enrol Apple Developer ($99/yr) at developer.apple.com, add certificate+provisioning profile in Xcode, upload via Transporter/TestFlight.','','NOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule, not a limitation of this tool.'].join(nl);
+ let plist=['<?xml version="1.0" encoding="UTF-8"?>','<plist version="1.0"><dict><key>CFBundleDisplayName</key><string>'+name+'</string><key>CFBundleIdentifier</key><string>'+bundle+'</string><key>UISupportedInterfaceOrientations</key><array><string>'+(orient=='Landscape'?'UIInterfaceOrientationLandscapeLeft':'UIInterfaceOrientationPortrait')+'</string></array><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSCameraUsageDescription</key><string>Used for profile photos and verification in '+name+'</string><key>NSMicrophoneUsageDescription</key><string>Used for voice and video calls in '+name+'</string></dict></plist>'].join(nl);
+ let guide=['# Build & sign '+name+' (.ipa)','','Site: '+url,'Bundle ID: '+bundle,'','Your custom .ipa is built automatically after you click Build on the WebToiOS page — the download appears on that page.','','## A) Instant install (no signing, works today)','iPhone/iPad Safari > Share > Add to Home Screen.','','## B) Sign the .ipa with your Apple ID','AltStore / SideStore / Sideloadly (free Apple ID, 7-day) or Xcode (Mac, free). Apple Developer ($99/yr) gives 1-year / TestFlight / App Store.','','NOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule.'].join(nl);
  let wrap='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>'+name+'</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe src="'+url+'"></iframe>';
  blob('d1',manifest,'application/json');blob('d2',cap,'application/json');blob('d3',plist);blob('d4',guide);blob('d5',wrap,'text/html');
- try{let r=await fetch('/api/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,url,bundle})});let j=await r.json();$('log').textContent+='✓ Server build plan: '+(j.message||j.status||'ok')+nl}catch(e){$('log').textContent+='✓ Built locally in your browser (server API optional)'+nl}
- $('log').textContent+=nl+'✅ Done! Download your files below, then follow BUILD_IOS.md.';
- $('dl').style.display='block';$('prog').value=100;
+ $('dl').style.display='block';$('prog').value=65;
+ $('log').textContent+='✓ Instant files ready below. Starting automatic .ipa build on the server…'+nl;
+ let since=new Date().toISOString();
+ try{
+  let r=await fetch('/api/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,url:url,bundle:bundle,color:color})});
+  let j=await r.json().catch(()=>({}));
+  if(j.message)$('log').textContent+='✓ Server: '+j.message+nl;
+  if(j.status=='building'&&j.tag){
+   for(let i=0;i<36;i++){
+    await new Promise(r2=>setTimeout(r2,5000));
+    let sr=await fetch('/api/build?status=1&tag='+encodeURIComponent(j.tag)+'&since='+encodeURIComponent(since)).catch(()=>null);
+    let sj=sr?await sr.json().catch(()=>({})):{};
+    $('prog').value=Math.min(96,65+i*1);
+    if(sj.status=='done'&&sj.download_url){
+     $('log').textContent+=nl+'✅ Your .ipa is ready: '+(sj.ipa_name||'app')+nl;
+     showReady(sj,name,url,bundle);break;
+    }
+    if(sj.status=='failed'){$('log').textContent+=nl+'❌ Automatic build failed'+(sj.run_url?' ('+sj.run_url+')':'')+' — your instant files below still work. Please try Build again.'+nl;break}
+    $('log').textContent+=nl+'⏳ Building your .ipa… ('+((i+1)*5)+'s)'+nl;
+    if(i==35){
+     let rel='https://github.com/TradingBot2025/web-to-ios-converter/releases/tag/'+j.tag;
+     $('log').textContent+=nl+'⏳ Still building — track it here: '+rel+nl;
+     let a=$('autoIpa');a.href=rel;a.textContent='⬇ Track your build / download';$('autoText').textContent='Build is taking longer than usual — open the release page, your .ipa will appear there in a moment.';$('autoBox').style.display='block';
+    }
+   }
+  }else if(j.status=='done'&&j.download_url){
+   showReady(j,name,url,bundle);
+  }else if(j.status=='not-configured'||r.status==503){
+   $('log').textContent+=nl+'ℹ️ Automatic .ipa build is being connected on the server. Your instant files + the ready-built .ipa above work right now — your custom .ipa will appear here once connected.'+nl;
+  }else if(j.error){
+   $('log').textContent+=nl+'ℹ️ '+j.error+nl;
+  }
+ }catch(e){
+  $('log').textContent+=nl+'✓ Built locally in your browser (server API optional)'+nl;
+ }
+ $('log').textContent+=nl+'✅ Done! If your .ipa box is showing above, download it — then sign it with your Apple ID.';
+ $('dl').style.display='block';$('prog').value=100;$('go').disabled=false;$('go').textContent=oldBtn;
 }
 sync();
 </script></body></html>
