@@ -16,9 +16,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -73,4 +78,4 @@ jobs:
         run: |
           gh release delete v1.0.0 --yes --cleanup-tag || true
           sleep 3
-          gh release create v1.0.0 WebToiOS-Unsigned.ipa --title "WebToiOS Unsigned IPA v1.0.0" --notes "Unsigned .ipa template built by GitHub Actions (macOS). Open it as a zip and edit Payload/*.app/app-config.json to set your app name, website URL and theme colour, then sign on install with YOUR Apple ID using AltStore / SideStore / Sideloadly / any iOS sideloading tool (free Apple ID: 7-day signing) or Xcode, or a paid Apple Developer certificate (1-year / TestFlight / App Store). Apple signing must use your own account - no website can mint your certificate for you. Choose your own signing method at install time."
+          gh release create v1.0.0 WebToiOS-Unsigned.ipa --title "WebToiOS Unsigned IPA v1.0.0" --notes "Unsigned .ipa. Before signing, unzip and edit Payload/*.app/app-config.json to set your app name, website URL and theme colour. Sign at install time with YOUR Apple ID using AltStore, SideStore, Sideloadly or Xcode (free Apple ID = 7-day signing), or a paid Apple Developer certificate for longer use. Choose your own signing method at install."
