@@ -1,8 +1,13 @@
 // WebToiOS build API (plain JS, no build step needed)
-// POST {name,url,bundle,color} -> dispatches the GitHub Actions "Build Unsigned IPA"
+// POST {name,url,bundle,color,orientation,logo_url,logo_data_url} -> dispatches the GitHub Actions "Build Unsigned IPA"
 // workflow with those inputs, which builds a real unsigned .ipa and publishes a
 // GitHub Release. GET ?status=1&tag=<tag>&since=<iso> -> polls until the release
 // asset (.ipa) exists, then returns its direct download URL for the front page.
+// Logo: logo_data_url = uploaded logo (data:image/...;base64,... from the web form)
+// or logo_url = https://.../logo.png link. The builder (generate-icon.py) turns
+// either into the real iPhone AppIcon (1024) + launch-screen logo. If neither is
+// given it auto-detects the website's apple-touch-icon / favicon, then falls back
+// to the app initial + theme colour -- so an icon is ALWAYS generated.
 // Requires server-side env var GITHUB_TOKEN (fine-grained PAT, Actions read/write
 // on this repo only). The token is never sent to the browser.
 module.exports = async function handler(req, res) {
@@ -40,7 +45,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true, service: 'WebToiOS API',
         configured: !!TOKEN,
-        usage: 'POST {name,url,bundle,color} starts a build; GET ?status=1&tag=<tag> polls it'
+        usage: 'POST {name,url,bundle,color,orientation,logo_url,logo_data_url} starts a build; GET ?status=1&tag=<tag> polls it'
       });
     }
     if (!/^[A-Za-z0-9._-]+$/.test(tag)) return res.status(400).json({ success: false, status: 'error', error: 'Missing or invalid tag' });
@@ -93,13 +98,36 @@ module.exports = async function handler(req, res) {
   const colorRaw = String(body.color || body.theme_color || '#0b7a6e');
   const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : '#0b7a6e';
 
+  const orientationRaw = String(body.orientation || 'Automatic');
+  const orientation = (orientationRaw === 'Portrait' || orientationRaw === 'Landscape' || orientationRaw === 'Automatic') ? orientationRaw : 'Automatic';
+
+  // ---- Logo: uploaded file (data URL) wins over a logo link ----
+  let logoDataUrl = String(body.logo_data_url || body.logoDataUrl || body.logo || '').trim();
+  let logoUrl = String(body.logo_url || body.logoUrl || '').trim();
+  if (logoUrl.indexOf('data:') === 0 && !logoDataUrl) { logoDataUrl = logoUrl; logoUrl = ''; }
+  if (logoDataUrl) {
+    if (logoDataUrl.length > 2800000) {
+      return res.status(413).json({ success: false, error: 'Logo too large - please use a PNG/JPG under 2 MB (the form shrinks it automatically).' });
+    }
+    if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(logoDataUrl)) {
+      return res.status(400).json({ success: false, error: 'Uploaded logo is not a valid image - please choose a PNG, JPG, WebP or GIF file.' });
+    }
+  }
+  if (logoUrl) {
+    if (!/^https:\/\/[^\s]+$/.test(logoUrl) || logoUrl.length > 2000) {
+      return res.status(400).json({ success: false, error: 'Logo link must be a valid https:// image link like https://yoursite.com/logo.png' });
+    }
+  }
+  const hasLogo = !!(logoDataUrl || logoUrl);
+  const logoSource = logoDataUrl ? 'uploaded logo' : (logoUrl ? 'logo link' : 'auto-detected from your website');
+
   if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(url)) {
     return res.status(400).json({ success: false, error: 'Enter a valid url like https://yoursite.com' });
   }
 
   const plan = {
-    app: { name: name, url: url, bundleId: bundle, themeColor: color },
-    manifest: { name: name, short_name: name.slice(0, 12), start_url: url, display: 'standalone' },
+    app: { name: name, url: url, bundleId: bundle, themeColor: color, orientation: orientation, logo: logoSource },
+    manifest: { name: name, short_name: name.slice(0, 12), start_url: url, display: 'standalone', icons: logoDataUrl ? [{ src: logoDataUrl, sizes: '512x512', type: 'image/png' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] },
     capacitor: { appId: bundle, appName: name, webDir: 'www', server: { url: url, cleartext: false } }
   };
 
@@ -126,6 +154,9 @@ module.exports = async function handler(req, res) {
         app_url: url,
         bundle_id: bundle,
         theme_color: color,
+        orientation: orientation,
+        logo_url: logoUrl,
+        logo_data_url: logoDataUrl,
         ipa_name: ipa_name,
         release_tag: tag,
         create_release: 'true'
@@ -143,7 +174,7 @@ module.exports = async function handler(req, res) {
   return res.status(200).json({
     success: true, status: 'building', tag: tag, release_tag: tag,
     ipa_name: ipa_name, app: plan.app, plan: plan,
-    message: 'Build started for ' + name + ' - building your .ipa now (usually 1-2 minutes). This page will show the download automatically.',
+    message: 'Build started for ' + name + ' - building your full-screen .ipa now (usually 1-2 minutes)' + (hasLogo ? ' with your logo as the app icon' : ' (app icon auto-detected from your website - add a logo in the form for a custom one)') + '. This page will show the download automatically.',
     install: 'When the download appears: sign the .ipa with YOUR Apple ID (AltStore/SideStore/Sideloadly/Xcode, free = 7-day) and install it.'
   });
 };
