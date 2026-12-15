@@ -8,28 +8,37 @@ import UserNotifications
 // YOUR Apple ID via AltStore / SideStore / Sideloadly / Xcode (free,
 // 7-day) or a paid Apple Developer certificate (1-year / TestFlight).
 //
-// HONEST ARCHITECTURE (why notifications were missing):
+// HONEST ARCHITECTURE (why notifications were missing / access blocked):
 // This is a native iOS SHELL whose only screen is a WKWebView --
-// "the website inside an app". WKWebView has NO built-in Web Push
-// (no window.Notification / service-worker push), so a site that
-// relies on Web Push (e.g. a hotel request app) gets NO
-// notifications inside this shell, and the browser may report
-// notification/camera/mic access as blocked. This file now:
-//  1) grants web camera/mic requests via the WKUIDelegate method
-//     that was missing (Info.plist usage strings already existed),
-//  2) asks iOS for native notification permission and registers
-//     for remote notifications (APNs token printed to the console;
-//     real server push additionally needs a SIGNED build with the
-//     Push Notifications entitlement + an APNs key on the server),
+// "the website inside an app", NOT a fully native app. WKWebView has
+// NO built-in Web Push (no service-worker push, and on most iOS
+// versions no window.Notification), so a site that relies on Web Push
+// (e.g. a hotel request app) gets NO server push inside this shell,
+// and the page may report notification/camera/mic as blocked.
+// This file now:
+//  1) grants web camera/mic via WKUIDelegate
+//     requestMediaCapturePermissionFor (the method that was missing;
+//     Info.plist usage strings already existed). NOTE: getUserMedia
+//     also needs a SECURE context -- an http:// site is blocked by
+//     the web layer before this delegate runs, so use https://.
+//  2) asks iOS for native notification permission and registers for
+//     remote notifications (APNs token printed to the console; real
+//     server push additionally needs a SIGNED build with the Push
+//     Notifications entitlement + an APNs key on the server -- an
+//     unsigned/sideloaded shell cannot receive APNs push).
 //  3) injects a tiny Notification bridge so pages calling
 //     Notification.requestPermission() / new Notification(...) get
-//     a real native local notification instead of "blocked",
+//     a real native LOCAL notification instead of "blocked".
+//     Local only: this does not make server Web Push (VAPID) work.
+//     For real web push on iPhone use Safari > Add to Home Screen
+//     for the installed PWA (iOS 16.4+), not this WKWebView wrapper.
 //  4) auto-insets scroll content for the safe area so page headers
 //     are no longer hidden under the notch / Dynamic Island.
 //
 // FULL-SCREEN: the web view frame stays pinned to ALL FOUR edges
 // (no letterbox bars, real device resolution), but
-// contentInsetAdjustmentBehavior is now .automatic (was .never).
+// contentInsetAdjustmentBehavior is .automatic (was .never, which
+// put page content under the notch/status bar/home indicator).
 
 struct AppConfig: Decodable {
     let name: String?
@@ -78,7 +87,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         // forwards requestPermission()/new Notification() to native.
         conf.userContentController.add(self, name: "wtNotify")
         let bridge = """
-        (function(){if(!window.webkit||!window.webkit.messageHandlers||!window.webkit.messageHandlers.wtNotify){return}window.WebToiOSNative={request:function(){window.webkit.messageHandlers.wtNotify.postMessage({action:'request'})},show:function(t,b){window.webkit.messageHandlers.wtNotify.postMessage({action:'show',title:String(t||''),body:String(b||'')})}};window.__wtNotifyPermission=function(p){window.__wtPermission=p;if(window.__wtPermResolve){var r=window.__wtPermResolve;window.__wtPermResolve=null;try{r(p)}catch(e){}}};if(typeof window.Notification==='undefined'){function N(t,o){o=o||{};window.WebToiOSNative.show(t,o.body||'')}N.requestPermission=function(cb){var pr=new Promise(function(res){if(window.__wtPermission){res(window.__wtPermission);return}window.__wtPermResolve=res;window.WebToiOSNative.request();setTimeout(function(){if(window.__wtPermResolve){var r=window.__wtPermResolve;window.__wtPermResolve=null;r(window.__wtPermission||'denied')}},5000)});if(cb){pr.then(function(v){try{cb(v)}catch(e){}})}return pr};Object.defineProperty(N,'permission',{get:function(){return window.__wtPermission||'default'}});window.Notification=N}})();
+        (function(){var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.wtNotify;if(!h)return;window.WebToiOSNative={request:function(){h.postMessage({action:'request'})},show:function(t,b){h.postMessage({action:'show',title:String(t||''),body:String(b||'')})}};window.__wtNotifyPermission=function(p){window.__wtPermission=p;if(window.__wtResolve){var r=window.__wtResolve;window.__wtResolve=null;r(p)}};if(typeof window.Notification==='undefined'){function N(t,o){o=o||{};window.WebToiOSNative.show(t,o.body||'')}N.requestPermission=function(cb){var pr=new Promise(function(res){window.__wtResolve=res;window.WebToiOSNative.request()});if(cb)pr.then(function(v){cb(v)});return pr};Object.defineProperty(N,'permission',{get:function(){return window.__wtPermission||'default'}});window.Notification=N}})();
         """
         conf.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: false))
 
@@ -137,7 +146,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
                 let p = granted ? "granted" : "denied"
                 DispatchQueue.main.async {
-                    self?.webView.evaluateJavaScript("window.__wtNotifyPermission && window.__wtNotifyPermission('\(p)')")
+                    self?.webView.evaluateJavaScript("window.__wtNotifyPermission && window.__wtNotifyPermission('" + p + "')")
                 }
             }
         } else if action == "show" {
@@ -146,15 +155,17 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
             content.body = body["body"] as? String ?? ""
             content.sound = .default
             let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-            UNUserNotificationCenter.current().add(req)
+            UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
         }
     }
 
     // FIX for "access is blocked": without this WKUIDelegate method
-    // WKWebView denies every camera/microphone request from the
-    // page, even though Info.plist already declares the usage
-    // descriptions. Granting makes the iOS system prompt appear.
-    func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKMediaCapturePermissionsDecision) -> Void) {
+    // WKWebView denies every camera/microphone request from the page,
+    // even though Info.plist already declares the usage descriptions.
+    // Granting makes the iOS system prompt appear. (Correct iOS 17+
+    // / Xcode 16 name; the old decideMediaCapturePermissionsFor name
+    // does not exist in the current SDK.)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(.grant)
     }
 
