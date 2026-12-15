@@ -32,13 +32,26 @@ import UserNotifications
 //     Local only: this does not make server Web Push (VAPID) work.
 //     For real web push on iPhone use Safari > Add to Home Screen
 //     for the installed PWA (iOS 16.4+), not this WKWebView wrapper.
-//  4) auto-insets scroll content for the safe area so page headers
-//     are no longer hidden under the notch / Dynamic Island.
+//  4) runs TRULY edge-to-edge (see FULL-SCREEN below) so the page
+//     fills the whole screen like a native app, with no shell bars.
 //
-// FULL-SCREEN: the web view frame stays pinned to ALL FOUR edges
-// (no letterbox bars, real device resolution), but
-// contentInsetAdjustmentBehavior is .automatic (was .never, which
-// put page content under the notch/status bar/home indicator).
+// FULL-SCREEN (fix for "not full screen, looks like a shell"):
+// The web view frame is pinned to ALL FOUR edges of the window
+// (no letterbox bars, real device resolution) AND:
+//  - contentInsetAdjustmentBehavior is .never with zero insets, so
+//    iOS does NOT push/inset the web content for the safe area.
+//    (Was .automatic: that inset the page below the status bar /
+//    notch and left theme-coloured bars top+bottom = "shell" look.
+//    Pages that need notch spacing should use CSS env(safe-area-inset-*)
+//    themselves, now possible because we force viewport-fit=cover.)
+//  - status bar is hidden and the home indicator auto-hides
+//    (prefersStatusBarHidden / prefersHomeIndicatorAutoHidden,
+//    with UIViewControllerBasedStatusBarAppearance in Info.plist).
+//  - web view is transparent (not opaque theme colour), so bounce /
+//    overscroll shows the page background, never a coloured bar.
+//  - an injected script forces viewport-fit=cover (width=device-width,
+//    initial-scale=1) when the site forgot it, so 100vh / fixed
+//    layouts use the full device screen incl. under the notch.
 
 struct AppConfig: Decodable {
     let name: String?
@@ -60,7 +73,7 @@ func colorFromHex(_ hex: String?) -> UIColor {
     var h = (hex ?? "#0b7a6e").trimmingCharacters(in: CharacterSet(charactersIn: "# "))
     if h.count == 3 { h = h.map { "\($0)\($0)" }.joined() }
     guard h.count == 6, let v = UInt32(h, radix: 16) else { return UIColor(red: 0.04, green: 0.48, blue: 0.43, alpha: 1) }
-    return UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    return UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat(v & 0xFF >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
 }
 
 final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -71,10 +84,17 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
     init(cfg: AppConfig) { self.cfg = cfg; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    // True full-screen chrome: no status bar, home indicator fades away.
+    override var prefersStatusBarHidden: Bool { true }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { self }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = colorFromHex(cfg.themeColor)
         title = cfg.name ?? "My App"
+        setNeedsStatusBarAppearanceUpdate()
 
         let conf = WKWebViewConfiguration()
         conf.allowsInlineMediaPlayback = true
@@ -91,15 +111,27 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         """
         conf.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: false))
 
+        // Full-screen viewport fix: many sites ship a viewport without
+        // viewport-fit=cover, so WKWebView lays them out in the old
+        // (smaller) area and they look letterboxed / shelled. Force
+        // cover so the page can use the entire device screen.
+        let viewportFix = "(function(){function f(){var m=document.querySelector('meta[name=\"viewport\"]');if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m)}var c=m.getAttribute('content')||'';if(c.indexOf('viewport-fit')<0){m.setAttribute('content',(c?c+',':'')+'width=device-width,initial-scale=1,viewport-fit=cover')}}if(document.head)f();else document.addEventListener('DOMContentLoaded',f)})();"
+        conf.userContentController.addUserScript(WKUserScript(source: viewportFix, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+
         webView = WKWebView(frame: .zero, configuration: conf)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.translatesAutoresizingMaskIntoConstraints = false
-        // Frame stays edge-to-edge, but scrollable content is now
-        // auto-inset for the safe area (notch / Dynamic Island /
-        // status bar / home indicator) instead of .never.
-        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        // TRUE edge-to-edge: no safe-area insetting, no indicator
+        // insets, transparent background (no theme-colour shell bars).
+        webView.backgroundColor = .clear
+        webView.isOpaque = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.contentInset = .zero
+        webView.scrollView.scrollIndicatorInsets = .zero
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
         view.addSubview(webView)
 
         progress = UIProgressView(progressViewStyle: .default)
