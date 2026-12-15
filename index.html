@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WebToiOS — Turn your website into an iOS app</title>
-<meta name="description" content="Free web to iOS/Android app converter. Generate PWA manifest, Capacitor iOS project and install steps.">
+<meta name="description" content="Free web to iOS app converter for iPhone and iPad. Generate a PWA manifest, Capacitor iOS (Xcode) project, Info.plist and install steps.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#050607;color:#fff}
 a{color:#c8f169}header{display:flex;justify-content:space-between;align-items:center;padding:16px 28px;border-bottom:1px solid #222}
@@ -30,9 +32,9 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 </style></head><body>
 <header><div class="logo">🍎 WebTo<span>iOS</span></div><nav><a href="#build">Build</a><a href="#install">Install on iPhone</a><a href="#sign">Signing</a><a href="#how">How it works</a></nav><button class="btn" onclick="document.getElementById('url').focus()">Create iOS App</button></header>
 <main class="wrap"><section>
-<span class="pill">● Free • No signup • Works in your browser</span>
+<span class="pill">● Free • No signup • iOS only (iPhone &amp; iPad) • Works in your browser</span>
 <h1>Turn your website into an <em>iOS app.</em></h1>
-<p class="sub">Paste a link, generate a complete installable app package — PWA manifest, Capacitor iOS project (Xcode), Info.plist and build guide — in seconds. The same way FreeWebToApk builds Android, but for iPhone.</p>
+<p class="sub">Paste a link, generate a complete installable iOS app package — PWA manifest, Capacitor iOS project (Xcode), Info.plist and build guide — in seconds. Built for iPhone and iPad only.</p>
 <div class="card" id="build">
 <div class="tabs"><button class="on" onclick="tab(this)">🌐 Website</button><button onclick="tab(this);msg('ZIP mode: unzip your site, host it free on Vercel/Netlify, then paste that https link here.')">📁 ZIP</button><button onclick="tab(this);msg('HTML mode: host your .html file free, then paste its https link here.')">‹› HTML</button></div>
 <label>App name</label><input id="name" value="My App" oninput="sync()">
@@ -44,25 +46,25 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 <p class="small">✓ No signup &nbsp; ✓ No watermark &nbsp; ✓ PWA + Capacitor/Xcode files included</p>
 <progress id="prog" value="0" max="100"></progress><div id="log">Ready. Enter a URL and click Build.</div>
 <div class="dl" id="dl">
-<a id="d1" download="manifest.json">⬇ manifest.json — instant PWA install (iPhone/Android)</a>
-<a id="d2" download="capacitor.config.json">⬇ capacitor.config.json — iOS/Android project config</a>
+<a id="d1" download="manifest.json">⬇ manifest.json — instant install on iPhone in Safari (Add to Home Screen)</a>
+<a id="d2" download="capacitor.config.json">⬇ capacitor.config.json — iOS project config for Capacitor / Xcode</a>
 <a id="d3" download="Info.plist">⬇ Info.plist — iOS settings for your app</a>
 <a id="d4" download="BUILD_IOS.md">⬇ BUILD_IOS.md — exact steps to make &amp; sign the .ipa</a>
-<a id="d5" download="wrapper.html">⬇ wrapper.html — standalone app page</a>
+<a id="d5" download="wrapper.html">⬇ wrapper.html — standalone iOS app page (full-screen on iPhone)</a>
 </div>
 </div></section>
 <section><div class="phone"><div class="bar" id="bar">☰ My App</div><iframe id="preview" title="preview"></iframe>
-<div class="badge" style="left:-6px;top:90px">📦 <b id="bname">My App</b><br><small>PWA ready · installs now</small></div>
+<div class="badge" style="left:-6px;top:90px">📦 <b id="bname">My App</b><br><small>PWA ready · installs now on iPhone</small></div>
 <div class="badge" style="right:-4px;bottom:90px">🍎 <b>.ipa via Xcode</b><br><small>sign with your Apple ID</small></div></div>
 <p class="small" style="text-align:center">Live preview of your URL ↑ (some sites block embedding — the app still works)</p>
 <img id="qr" alt="QR to your website" style="display:block;margin:auto;background:#fff;padding:8px;border-radius:12px">
 </section></main>
 <section class="sec" id="install">
-<div class="box" id="how"><h3>1 · Install instantly (no signing)</h3><p><b>iPhone:</b> Open your link in Safari → Share ⬆ → <b>Add to Home Screen</b>. It installs like a real app, full-screen, no certificate needed.<br><b>Android:</b> Chrome → Install app.</p></div>
+<div class="box" id="how"><h3>1 · Install instantly (no signing)</h3><p><b>iPhone / iPad:</b> Open your link in Safari → Share ⬆ → <b>Add to Home Screen</b>. It installs like a real iOS app, full-screen, no certificate needed.</p></div>
 <div class="box" id="sign"><h3>2 · Real .ipa file (signing)</h3><p>Apple only allows .ipa signing with <b>your</b> Apple ID — no website can legally mint a certificate for you. Free route: Xcode (Mac) / AltStore / Sideloadly on PC with your free Apple ID (7-day re-sign). Paid route: Apple Developer $99/yr for a 1-year cert + TestFlight/App Store.</p></div>
 <div class="box"><h3>3 · Build the .ipa</h3><p>Download BUILD_IOS.md above — it contains the exact Capacitor commands:<br><code>npm i @capacitor/core @capacitor/ios<br>npx cap add ios<br>npx cap sync<br>npx cap open ios</code><br>then Archive in Xcode → sign → export .ipa.</p></div>
 </section>
-<footer>WebToiOS Converter · Generates PWA + Capacitor iOS projects · Not affiliated with Apple</footer>
+<footer>WebToiOS Converter · iOS only (iPhone &amp; iPad) · Generates PWA + Capacitor iOS projects · Not affiliated with Apple</footer>
 <script>
 const $=id=>document.getElementById(id);
 function msg(t){$('log').textContent=t}
@@ -79,8 +81,8 @@ async function build(){
  let manifest=JSON.stringify({name:name,short_name:name.slice(0,12),start_url:url,display:'standalone',background_color:'#ffffff',theme_color:color,icons:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]},null,2);
  let cap=JSON.stringify({appId:bundle,appName:name,webDir:'www',server:{url:url,cleartext:false},plugins:{SplashScreen:{launchShowDuration:0}}},null,2);
  let plist='<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleDisplayName</key><string>'+name+'</string><key>CFBundleIdentifier</key><string>'+bundle+'</string><key>UISupportedInterfaceOrientations</key><array><string>'+(orient=='Landscape'?'UIInterfaceOrientationLandscapeLeft':'UIInterfaceOrientationPortrait')+'</string></array><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict></dict></plist>';
- let guide='# Build & sign '+name+' (.ipa)\n\nSite: '+url+'\nBundle ID: '+bundle+'\n\n## A) Instant install (no signing, works today)\niPhone Safari > Share > Add to Home Screen.\n\n## B) Real .ipa with Xcode (Mac, free)\n1. npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/ios\n2. npx cap add ios && npx cap sync\n3. npx cap open ios  (Xcode opens)\n4. Select your free Apple ID in Signing & Capabilities (your own certificate is created by Xcode)\n5. Product > Archive > Distribute > Development > Export .ipa\n\n## C) Windows/Linux sideload (free Apple ID, 7-day)\nInstall the unsigned .ipa via AltStore/Sideloadly with YOUR Apple ID. Apple re-signs it on your device.\n\n## D) 1-year / App Store\nEnrol Apple Developer ($99/yr) at developer.apple.com, add certificate+provisioning profile in Xcode, upload via Transporter/TestFlight.\n\nNOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule, not a limitation of this tool.';
- let wrap='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>'+name+'</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe src="'+url+'"></iframe>';
+ let guide='# Build & sign '+name+' (.ipa)\n\nSite: '+url+'\nBundle ID: '+bundle+'\n\n## A) Instant install (no signing, works today)\niPhone/iPad Safari > Share > Add to Home Screen.\n\n## B) Real .ipa with Xcode (Mac, free)\n1. npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/ios\n2. npx cap add ios && npx cap sync\n3. npx cap open ios  (Xcode opens)\n4. Select your free Apple ID in Signing & Capabilities (your own certificate is created by Xcode)\n5. Product > Archive > Distribute > Development > Export .ipa\n\n## C) Windows/Linux sideload (free Apple ID, 7-day)\nInstall the unsigned .ipa via AltStore/Sideloadly with YOUR Apple ID. Apple re-signs it on your device.\n\n## D) 1-year / App Store\nEnrol Apple Developer ($99/yr) at developer.apple.com, add certificate+provisioning profile in Xcode, upload via Transporter/TestFlight.\n\nNOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule, not a limitation of this tool.';
+ let wrap='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>'+name+'</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe src="'+url+'"></iframe>';
  blob('d1',manifest,'application/json');blob('d2',cap,'application/json');blob('d3',plist);blob('d4',guide);blob('d5',wrap,'text/html');
  try{let r=await fetch('/api/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,url,bundle})});let j=await r.json();$('log').textContent+='✓ Server build plan: '+(j.message||j.status||'ok')+'\n'}catch(e){$('log').textContent+='✓ Built locally in your browser (server API optional)\n'}
  $('log').textContent+='\n✅ Done! Download your files below, then follow BUILD_IOS.md.';
