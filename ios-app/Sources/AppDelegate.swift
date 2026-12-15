@@ -6,6 +6,16 @@ import WebKit
 // The app is built UNSIGNED by GitHub Actions. Sign it on install with
 // YOUR Apple ID via AltStore / SideStore / Sideloadly / Xcode (free,
 // 7-day) or a paid Apple Developer certificate (1-year / TestFlight).
+//
+// FULL-SCREEN FIX: the web view is pinned to ALL FOUR edges of the
+// root view (view.topAnchor / leading / trailing / bottomAnchor) --
+// NOT to the safe-area guide. Pinning the top to the safe area (the
+// old code) left the theme-colour background showing as a bar above
+// the web page on every notch / Dynamic Island iPhone, so the site
+// never got the device's real screen size. Edge-to-edge + the
+// LaunchScreen storyboard in Info.plist makes iOS hand the web view
+// the current device's exact full resolution (every iPhone/iPad
+// size, portrait and landscape), with no letterboxing.
 
 struct AppConfig: Decodable {
     let name: String?
@@ -40,6 +50,8 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Only visible for an instant while the first page loads:
+        // the web view itself now covers the whole screen.
         view.backgroundColor = colorFromHex(cfg.themeColor)
         title = cfg.name ?? "My App"
 
@@ -53,6 +65,12 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.translatesAutoresizingMaskIntoConstraints = false
+        // Let the website use the ENTIRE screen height/width.
+        // With an automatic inset adjustment iOS would shrink the
+        // web viewport by the notch/status-bar safe area again.
+        // Sites that need notch padding can use
+        // env(safe-area-inset-top) themselves (viewport-fit=cover).
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         view.addSubview(webView)
 
         progress = UIProgressView(progressViewStyle: .default)
@@ -61,11 +79,11 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         view.addSubview(progress)
 
         NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            progress.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            progress.topAnchor.constraint(equalTo: view.topAnchor),
             progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             progress.heightAnchor.constraint(equalToConstant: 2)
@@ -75,6 +93,12 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let target = cfg.url ?? "https://example.com"
         if let u = URL(string: target) {
             webView.load(URLRequest(url: u))
+        }
+    }
+
+    deinit {
+        if let wv = webView {
+            wv.removeObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress))
         }
     }
 
