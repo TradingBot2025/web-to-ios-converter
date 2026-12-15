@@ -1,0 +1,138 @@
+name: Test in Virtual iOS Simulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: "App display name"
+        required: false
+        type: string
+        default: "Gender"
+      app_url:
+        description: "Website URL the app loads"
+        required: false
+        type: string
+        default: "https://gendr.lovable.app"
+      bundle_id:
+        description: "Bundle ID"
+        required: false
+        type: string
+        default: "com.gender.app"
+      theme_color:
+        description: "Theme colour hex"
+        required: false
+        type: string
+        default: "#e75480"
+  push:
+    paths:
+      - ".github/workflows/test-simulator.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-simulator
+  cancel-in-progress: true
+
+jobs:
+  simulator-test:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      APP_NAME: ${{ inputs.app_name }}
+      APP_URL: ${{ inputs.app_url }}
+      BUNDLE_ID: ${{ inputs.bundle_id }}
+      THEME_COLOR: ${{ inputs.theme_color }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure app from inputs
+        run: |
+          APP_NAME="${APP_NAME:-Gender}"
+          APP_URL="${APP_URL:-https://gendr.lovable.app}"
+          BUNDLE_ID="${BUNDLE_ID:-com.gender.app}"
+          THEME_COLOR="${THEME_COLOR:-#e75480}"
+          echo "App: $APP_NAME $APP_URL $BUNDLE_ID $THEME_COLOR"
+          printf '{\n  "name": "%s",\n  "url": "%s",\n  "bundleId": "%s",\n  "themeColor": "%s"\n}\n' "$APP_NAME" "$APP_URL" "$BUNDLE_ID" "$THEME_COLOR" > ios-app/Sources/app-config.json
+          cat ios-app/Sources/app-config.json
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER: .*/PRODUCT_BUNDLE_IDENTIFIER: $BUNDLE_ID/" ios-app/project.yml
+          grep PRODUCT_BUNDLE_IDENTIFIER ios-app/project.yml
+          python3 - "$APP_NAME" <<'PY'
+          import pathlib, sys
+          name = sys.argv[1] if len(sys.argv) > 1 else "Gender"
+          p = pathlib.Path("ios-app/Info.plist")
+          t = p.read_text()
+          t = t.replace("<string>WebToiOS</string>", "<string>" + name + "</string>", 1)
+          p.write_text(t)
+          PY
+          grep -A1 CFBundleDisplayName ios-app/Info.plist
+      - name: Install XcodeGen
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip || brew install xcodegen
+          fi
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/xcodegen-bin"
+            unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-bin"
+            BIN=$(find "$RUNNER_TEMP/xcodegen-bin" -path "*/bin/xcodegen" -type f | head -n 1)
+            echo "xcodegen binary: $BIN"
+            cp "$BIN" "$RUNNER_TEMP/bin/xcodegen"
+            chmod +x "$RUNNER_TEMP/bin/xcodegen"
+          fi
+          xcodegen --version
+          xcodebuild -version
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate --spec ios-app/project.yml
+          ls -la ios-app
+      - name: Build unsigned app for iOS Simulator
+        run: |
+          xcodebuild -project ios-app/WebToiOS.xcodeproj -scheme WebToiOSApp -configuration Debug -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/build-sim" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" ONLY_ACTIVE_ARCH=NO build
+      - name: Test in virtual iOS Simulator - install, launch, screenshot
+        run: |
+          set -e
+          SIM_APP=$(find "$RUNNER_TEMP/build-sim" -name "*.app" -type d | head -n 1)
+          echo "Simulator app: $SIM_APP"
+          ls -la "$SIM_APP"
+          cat "$SIM_APP/app-config.json" || true
+          BUNDLE_ID=$(python3 -c "import json;print(json.load(open('ios-app/Sources/app-config.json'))['bundleId'])")
+          echo "Bundle ID: $BUNDLE_ID"
+          xcrun simctl list devices available
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/.*\(([0-9A-Fa-f-]+)\).*/\1/')
+          echo "Simulator UDID: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$SIM_APP"
+          echo "INSTALLED OK in virtual iOS Simulator: $BUNDLE_ID"
+          xcrun simctl launch "$UDID" "$BUNDLE_ID"
+          echo "LAUNCHED OK in virtual iOS Simulator: $BUNDLE_ID"
+          sleep 10
+          mkdir -p simulator-screenshot
+          xcrun simctl io "$UDID" screenshot simulator-screenshot/simulator.png || true
+          ls -lh simulator-screenshot || true
+          echo "VIRTUAL IOS TEST PASSED: installed and opened $BUNDLE_ID"
+      - name: Zip simulator .app for Appetize or Xcode Simulator
+        if: always()
+        run: |
+          SIM_APP=$(find "$RUNNER_TEMP/build-sim" -name "*.app" -type d | head -n 1)
+          echo "Simulator app: $SIM_APP"
+          if [ -n "$SIM_APP" ]; then
+            APP_DIR=$(dirname "$SIM_APP")
+            APP_BASE=$(basename "$SIM_APP")
+            (cd "$APP_DIR" && zip -qr "$GITHUB_WORKSPACE/WebToiOS-Simulator.zip" "$APP_BASE")
+            ls -lh WebToiOS-Simulator.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WebToiOS-Simulator-App
+          path: "WebToiOS-Simulator.zip"
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator-Screenshot
+          path: "simulator-screenshot/simulator.png"
+          retention-days: 30
