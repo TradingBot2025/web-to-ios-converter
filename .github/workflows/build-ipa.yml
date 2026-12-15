@@ -29,15 +29,16 @@ jobs:
 
       - name: Install XcodeGen
         run: |
+          mkdir -p "$RUNNER_TEMP/bin"
           export PATH="$RUNNER_TEMP/bin:$PATH"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           if ! command -v xcodegen >/dev/null 2>&1; then
             curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip || brew install xcodegen
           fi
           if ! command -v xcodegen >/dev/null 2>&1; then
-            mkdir -p "$RUNNER_TEMP/xcodegen-bin"
-            unzip -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-bin"
-            BIN=$(find "$RUNNER_TEMP/xcodegen-bin" -name xcodegen -type f | head -n 1)
+            mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/xcodegen-bin"
+            unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-bin"
+            BIN=$(find "$RUNNER_TEMP/xcodegen-bin" -path "*/bin/xcodegen" -type f | head -n 1)
             echo "xcodegen binary: $BIN"
             cp "$BIN" "$RUNNER_TEMP/bin/xcodegen"
             chmod +x "$RUNNER_TEMP/bin/xcodegen"
