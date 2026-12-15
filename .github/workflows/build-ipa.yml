@@ -42,7 +42,7 @@ on:
         description: "GitHub Release tag to publish/create"
         required: false
         type: string
-        default: "v1.0.0"
+        default: "v1.1.0"
       create_release:
         description: "Create GitHub Release with the .ipa attached"
         required: true
@@ -53,12 +53,15 @@ on:
       - "ios-app/**"
       - ".github/workflows/build-ipa.yml"
 
+
 permissions:
   contents: write
+
 
 concurrency:
   group: build-ipa
   cancel-in-progress: true
+
 
 jobs:
   build-ipa:
@@ -75,6 +78,7 @@ jobs:
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@v4
+
 
       - name: Configure app from inputs
         run: |
@@ -111,6 +115,7 @@ jobs:
               print("LaunchScreen background set to", theme)
           PY
 
+
       - name: Generate app icon + launch logo from your logo
         run: |
           export APP_NAME="${APP_NAME:-WebToiOS}"
@@ -120,6 +125,7 @@ jobs:
           python3 .github/scripts/generate-icon.py
           ls -lh ios-app/Sources/Assets.xcassets/AppIcon.appiconset/ ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/
           python3 -c "from PIL import Image; print('AppIcon size:', Image.open('ios-app/Sources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png').size); print('LaunchLogo size:', Image.open('ios-app/Sources/Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png').size)"
+
 
       - name: Install XcodeGen
         run: |
@@ -140,11 +146,13 @@ jobs:
           xcodegen --version
           xcodebuild -version
 
+
       - name: Generate Xcode project
         run: |
           ls -R ios-app
           xcodegen generate --spec ios-app/project.yml
           ls -la ios-app
+
 
       - name: Build unsigned app for iPhoneOS
         run: |
@@ -158,6 +166,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             ONLY_ACTIVE_ARCH=NO \
             build
+
 
       - name: Package unsigned .ipa (Payload/*.app)
         run: |
@@ -178,18 +187,20 @@ jobs:
           unzip -l "$IPA_NAME"
           unzip -l "$IPA_NAME" | grep -i -E "Assets|\.car|AppIcon" || echo "(icon assets compiled into the .app - see ls above)"
 
+
       - uses: actions/upload-artifact@v4
         with:
           name: WebToiOS-Unsigned-IPA
           path: "*.ipa"
           retention-days: 30
 
+
       - name: Publish release with IPA
         if: github.event_name == 'workflow_dispatch' && inputs.create_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RELEASE_TAG="${RELEASE_TAG:-v1.0.0}"
+          RELEASE_TAG="${RELEASE_TAG:-v1.1.0}"
           IPA_NAME="${IPA_NAME:-WebToiOS-Unsigned.ipa}"
           APP_NAME="${APP_NAME:-WebToiOS}"
           APP_URL="${APP_URL:-https://web-to-ios-converter.vercel.app}"
