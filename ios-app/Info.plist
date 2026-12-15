@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>1.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>110</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!-- LaunchScreen storyboard is REQUIRED for full-screen on modern iPhones/iPads.
@@ -29,6 +29,8 @@
 	<!-- App icon asset catalog, generated in CI from the user's logo (or site icon / name+colour). -->
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app uses the camera for profile photos, selfie verification and video calls.</string>
 	<key>NSMicrophoneUsageDescription</key>
