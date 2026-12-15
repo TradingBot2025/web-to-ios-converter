@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WebToiOS — Turn your website into an iOS app</title>
-<meta name="description" content="Free web to iOS app converter for iPhone and iPad. Paste your link, upload your logo, and we build a real unsigned .ipa automatically in the background, plus instant PWA/Capacitor files.">
+<meta name="description" content="Free web to iOS app converter for iPhone and iPad. Paste your link, upload your logo, and we build a real unsigned .ipa automatically in the background, plus instant PWA/Capacitor files and a direct on-device .mobileconfig profile.">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial;background:#050607;color:#fff}
 a{color:#c8f169}header{display:flex;justify-content:space-between;align-items:center;padding:16px 28px;border-bottom:1px solid #222}
@@ -38,6 +38,12 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 <span class="pill">● Free • No signup • iOS only (iPhone &amp; iPad) • Automatic .ipa build</span>
 <h1>Turn your website into an <em>iOS app.</em></h1>
 <p class="sub">Paste your link and details below — and add your <b>logo</b> too, it becomes your real iPhone home-screen icon. We build a real unsigned <b>.ipa</b> for your exact site automatically in the background (usually 1–2 minutes), full-screen for your current iPhone/iPad screen size, and show the download right here on this page. Instant PWA files are ready immediately too.</p>
+<div class="card" id="profileCard" style="margin:18px 0;border-color:#c8f169">
+<h3 style="margin-top:0;color:#fff">📱 Install directly on THIS iPhone/iPad — no Mac, no signing</h3>
+<p class="small" style="line-height:1.6;color:#ccc">Open this page in <b>Safari on your iPhone</b>, enter your app name + website below (the button updates as you type), then tap below → <b>Allow</b> → Settings &gt; General &gt; VPN &amp; Device Management &gt; <b>Install</b>. Your app appears on the Home Screen <b>full-screen</b> (no Safari bars, no shell look).</p>
+<p><a id="profileBtn" class="btn" style="display:inline-block;text-decoration:none" href="/api/profile?name=My%20App&amp;url=https%3A%2F%2Fexample.com&amp;bundle=com.myapp.app">⬇ Download profile (.mobileconfig) for this device</a></p>
+<p class="small" style="line-height:1.6">Honest note: the profile installs a full-screen Home-Screen app for your site — the fastest direct on-device install. The .ipa below is the native WebKit shell (edge-to-edge, status bar hidden) for signing with your own Apple ID via AltStore/Xcode.</p>
+</div>
 <div class="card" id="ipa" style="margin:18px 0;border-color:#c8f169">
 <h3 style="margin-top:0;color:#fff">⬇ Download ready-built .ipa (unsigned — sign it yourself)</h3>
 <p class="small" style="line-height:1.6;color:#ccc">Generic demo app (full-screen WKWebView edge-to-edge for the current iPhone/iPad screen, generated app icon). For <b>your</b> site, use the form below — your custom .ipa appears here automatically. Apple requires signing with <b>your</b> Apple ID at install time: AltStore / SideStore / Sideloadly (free, 7-day), Xcode (free), or Apple Developer $99/yr.</p>
@@ -54,7 +60,7 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 <label>…or paste a logo image link</label><input id="logoUrl" placeholder="https://yoursite.com/logo.png" oninput="sync()">
 <div style="display:flex;gap:12px;align-items:center;margin-top:10px"><img id="logoPreview" alt="Your app logo preview"><div><p class="small" id="logoHint" style="margin:0;line-height:1.55;color:#ccc">Your logo becomes the <b>real iPhone home-screen app icon</b> (1024×1024) + launch-screen logo.</p><p class="small" id="logoStatus" style="margin:6px 0 0;line-height:1.55">No logo? Leave both blank — we auto-detect your website's apple-touch-icon / favicon, or make an icon from your app name + theme colour, so you always get an icon.</p><button type="button" onclick="clearLogo()" style="margin-top:8px;background:#171a1d;color:#fff;border:1px solid #2a2e33;border-radius:8px;padding:7px 12px;cursor:pointer">Remove logo</button></div></div>
 <label>Orientation (screen size / direction)</label><select id="orient"><option>Portrait</option><option>Landscape</option><option selected>Automatic</option></select>
-<p class="small" style="line-height:1.55">The native app opens <b>edge-to-edge full-screen</b> for the current device's exact iPhone/iPad size — no black bars/letterboxing. Automatic = portrait + landscape.</p>
+<p class="small" style="line-height:1.55">The native app opens <b>edge-to-edge full-screen</b> for the current device's exact iPhone/iPad size — no black bars/letterboxing, status bar hidden. Automatic = portrait + landscape.</p>
 <button class="btn big" id="go" onclick="build()">Build my free iOS app →</button>
 <p class="small">✓ No signup &nbsp; ✓ No watermark &nbsp; ✓ Logo → real app icon &nbsp; ✓ Instant files now + automatic .ipa build (1–2 min)</p>
 <progress id="prog" value="0" max="100"></progress><div id="log">Ready. Enter your link, add your logo, then click Build — the backend builds your .ipa automatically and the download appears on this page.</div>
@@ -62,10 +68,12 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 <h3 style="margin:0 0 8px;color:#fff">✅ Your app is ready!</h3>
 <p class="small" id="autoText" style="color:#ccc;line-height:1.6"></p>
 <p><a id="autoIpa" class="btn" style="display:inline-block;text-decoration:none" href="#">⬇ Download your .ipa</a></p>
-<p class="small">Unsigned — sign it with your own Apple ID (AltStore / SideStore / Sideloadly / Xcode) to install on iPhone. Your logo is inside as the home-screen icon.</p>
+<p><a id="profileBtn2" class="btn" style="display:inline-block;text-decoration:none;background:#171a1d;color:#fff;border:1px solid #c8f169" href="/api/profile">📱 Or install directly on this device (.mobileconfig — full-screen, no signing)</a></p>
+<p class="small">Unsigned — sign it with your own Apple ID (AltStore / SideStore / Sideloadly / Xcode) to install on iPhone. Your logo is inside as the home-screen icon. Or use the profile above to install on this device right now.</p>
 </div>
 <div class="dl" id="dl">
 <a id="d6" href="https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.1.0/WebToiOS-Unsigned.ipa" download="WebToiOS-Unsigned.ipa">⬇ WebToiOS-Unsigned.ipa — ready-built native iOS app (sign with your Apple ID)</a>
+<a id="d7" download="">📱 .mobileconfig profile — install directly on THIS iPhone/iPad, full-screen (open in Safari on-device)</a>
 <a id="d1" download="manifest.json">⬇ manifest.json — instant install on iPhone in Safari (Add to Home Screen)</a>
 <a id="d2" download="capacitor.config.json">⬇ capacitor.config.json — iOS project config for Capacitor / Xcode</a>
 <a id="d3" download="Info.plist">⬇ Info.plist — iOS settings for your app</a>
@@ -80,11 +88,11 @@ progress{width:100%;height:14px}footer{text-align:center;color:#777;padding:24px
 <img id="qr" alt="QR to your website" style="display:block;margin:auto;background:#fff;padding:8px;border-radius:12px">
 </section></main>
 <section class="sec" id="install">
-<div class="box" id="how"><h3>1 · Install instantly (no signing)</h3><p><b>iPhone / iPad:</b> Open your link in Safari → Share ⬆ → <b>Add to Home Screen</b>. It installs like a real iOS app, full-screen, no certificate needed.</p></div>
+<div class="box" id="how"><h3>1 · Install instantly on this device (profile, no signing)</h3><p><b>iPhone / iPad:</b> Tap the green <b>Download profile (.mobileconfig)</b> button above in Safari → Allow → Settings &gt; General &gt; VPN &amp; Device Management &gt; Install. Full-screen Home-Screen app, no Safari bars. Or: Safari → Share ⬆ → <b>Add to Home Screen</b>.</p></div>
 <div class="box" id="sign"><h3>2 · Real .ipa file (signing)</h3><p>Your custom .ipa is built automatically by the form above and appears on this page. Then sign it your way — Apple only allows .ipa signing with <b>your</b> Apple ID. Free: AltStore / Sideloadly / Xcode with a free Apple ID (7-day re-sign). Paid: Apple Developer $99/yr for 1-year / TestFlight / App Store.</p></div>
-<div class="box"><h3>3 · How the automatic build works</h3><p>Form + your logo → our server starts the iOS builder → it uses your logo (or your site's icon) as the real home-screen app icon, compiles a native app that opens your exact URL full-screen edge-to-edge for the current iPhone/iPad size → download appears on this page. No Mac or Xcode needed from you.</p></div>
+<div class="box"><h3>3 · How the automatic build works</h3><p>Form + your logo → our server starts the iOS builder → it uses your logo (or your site's icon) as the real home-screen app icon, compiles a native app that opens your exact URL full-screen edge-to-edge (status bar hidden, no safe-area shell bars) for the current iPhone/iPad size → download appears on this page. No Mac or Xcode needed from you.</p></div>
 </section>
-<footer>WebToiOS Converter · iOS only (iPhone &amp; iPad) · Automatic .ipa build + PWA/Capacitor files · Not affiliated with Apple</footer>
+<footer>WebToiOS Converter · iOS only (iPhone &amp; iPad) · Automatic .ipa build + direct .mobileconfig profile + PWA/Capacitor files · Not affiliated with Apple</footer>
 <script>
 const $=id=>document.getElementById(id);
 let logoDataUrl='';
@@ -92,6 +100,8 @@ function msg(t){$('log').textContent=t}
 function tab(b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
 function clean(u){if(!/^https?:\/\//.test(u))u='https://'+u;return u}
 function sync(){let u=clean($('url').value.trim()||'https://example.com');$('preview').src=u;$('barText').textContent='☰ '+($('name').value||'My App');$('bar').style.background=$('color').value;$('bname').textContent=$('name').value||'My App';$('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=170x170&data='+encodeURIComponent(u);let lu=$('logoUrl')?$('logoUrl').value.trim():'';let src=logoDataUrl||lu;if(src){$('logoPreview').src=src;$('logoPreview').style.display='block';$('phoneIcon').src=src;$('phoneIcon').style.display='block'}else{$('logoPreview').style.display='none';$('phoneIcon').style.display='none'}}
+function updProfile(){let pb=$('profileBtn'),pb2=$('profileBtn2'),d7=$('d7');if(!pb&&!pb2&&!d7)return;let u2=clean(($('url')?$('url').value.trim():'')||'https://example.com'),nm=($('name')&&$('name').value)||'My App',bd=($('bundle')&&$('bundle').value)||'com.myapp.app';let href='/api/profile?name='+encodeURIComponent(nm)+'&url='+encodeURIComponent(u2)+'&bundle='+encodeURIComponent(bd);if(pb)pb.href=href;if(pb2)pb2.href=href;if(d7)d7.href=href}
+['name','url','bundle'].forEach(function(id){let el=$(id);if(el)el.addEventListener('input',updProfile)});
 function shrinkImage(file){return new Promise(function(res,rej){let img=new Image();let u=URL.createObjectURL(file);img.onload=function(){let max=1024;let s=Math.min(1,max/Math.max(img.width,img.height));let w=Math.max(1,Math.round(img.width*s));let h=Math.max(1,Math.round(img.height*s));let c=document.createElement('canvas');c.width=w;c.height=h;let x=c.getContext('2d');x.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/png'))};img.onerror=function(e){URL.revokeObjectURL(u);rej(e)};img.src=u})}
 async function onLogoFile(input){let f=input.files&&input.files[0];if(!f)return;try{logoDataUrl=await shrinkImage(f);$('logoStatus').textContent='✓ Logo ready: '+f.name+' — see the preview. It will become your real iPhone home-screen app icon + launch-screen logo.';$('logoUrl').value='';sync()}catch(e){logoDataUrl='';$('logoStatus').textContent='❌ Could not read that logo — please choose a PNG, JPG, WebP or GIF image.';sync()}}
 function clearLogo(){logoDataUrl='';$('logoFile').value='';$('logoUrl').value='';$('logoStatus').textContent='Logo removed — the builder will auto-detect your website apple-touch-icon / favicon, or make an icon from your app name + theme colour.';sync()}
@@ -119,9 +129,10 @@ async function build(){
  let nl=String.fromCharCode(10);
  let orientList=orient=='Landscape'?['UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight']:(orient=='Portrait'?['UIInterfaceOrientationPortrait']:['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight','UIInterfaceOrientationPortraitUpsideDown']);
  let orientXml=orientList.map(o=>'<string>'+o+'</string>').join('');
- let plist=['<?xml version="1.0" encoding="UTF-8"?>','<plist version="1.0"><dict><key>CFBundleDisplayName</key><string>'+name+'</string><key>CFBundleIdentifier</key><string>'+bundle+'</string><key>UISupportedInterfaceOrientations</key><array>'+orientXml+'</array><key>UISupportedInterfaceOrientations~ipad</key><array>'+orientXml+'</array><key>CFBundleIconName</key><string>AppIcon</string><key>UILaunchStoryboardName</key><string>LaunchScreen</string><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSCameraUsageDescription</key><string>Used for profile photos and verification in '+name+'</string><key>NSMicrophoneUsageDescription</key><string>Used for voice and video calls in '+name+'</string></dict></plist>'].join(nl);
- let guide=['# Build & sign '+name+' (.ipa)','','Site: '+url,'Bundle ID: '+bundle,'Orientation: '+orient+' (full-screen edge-to-edge for the current iPhone/iPad size)','Logo/icon: '+(logoDataUrl?'your uploaded logo (real iPhone home-screen icon)':(logoUrlVal?('logo link '+logoUrlVal):'auto-detected from your website, or app initial + theme colour')),'','Your custom .ipa is built automatically after you click Build on the WebToiOS page — the download appears on that page.','','## A) Instant install (no signing, works today)','iPhone/iPad Safari > Share > Add to Home Screen.','','## B) Sign the .ipa with your Apple ID','AltStore / SideStore / Sideloadly (free Apple ID, 7-day) or Xcode (Mac, free). Apple Developer ($99/yr) gives 1-year / TestFlight / App Store.','','NOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule.'].join(nl);
+ let plist=['<?xml version="1.0" encoding="UTF-8"?>','<plist version="1.0"><dict><key>CFBundleDisplayName</key><string>'+name+'</string><key>CFBundleIdentifier</key><string>'+bundle+'</string><key>UIRequiresFullScreen</key><true/><key>UIStatusBarHidden</key><true/><key>UIViewControllerBasedStatusBarAppearance</key><true/><key>UISupportedInterfaceOrientations</key><array>'+orientXml+'</array><key>UISupportedInterfaceOrientations~ipad</key><array>'+orientXml+'</array><key>CFBundleIconName</key><string>AppIcon</string><key>UILaunchStoryboardName</key><string>LaunchScreen</string><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict><key>NSCameraUsageDescription</key><string>Used for profile photos and verification in '+name+'</string><key>NSMicrophoneUsageDescription</key><string>Used for voice and video calls in '+name+'</string></dict></plist>'].join(nl);
+ let guide=['# Build & sign '+name+' (.ipa)','','Site: '+url,'Bundle ID: '+bundle,'Orientation: '+orient+' (full-screen edge-to-edge for the current iPhone/iPad size, status bar hidden)','Logo/icon: '+(logoDataUrl?'your uploaded logo (real iPhone home-screen icon)':(logoUrlVal?('logo link '+logoUrlVal):'auto-detected from your website, or app initial + theme colour')),'','Your custom .ipa is built automatically after you click Build on the WebToiOS page — the download appears on that page.','','## A) Direct on-device install (profile, no signing)','On your iPhone Safari tap Download profile (.mobileconfig) on the WebToiOS page, Allow, then Settings > General > VPN & Device Management > Install. Full-screen Home-Screen app.','','## B) Instant install (no signing, works today)','iPhone/iPad Safari > Share > Add to Home Screen.','','## C) Sign the .ipa with your Apple ID','AltStore / SideStore / Sideloadly (free Apple ID, 7-day) or Xcode (Mac, free). Apple Developer ($99/yr) gives 1-year / TestFlight / App Store.','','NOTE: No website can mint your Apple certificate for you - signing must use your Apple ID/developer account. That is an Apple rule.'].join(nl);
  let wrap='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>'+name+'</title><style>html,body{margin:0;height:100%;height:100dvh}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="'+url+'"></iframe>';
+ updProfile();
  blob('d1',manifest,'application/json');blob('d2',cap,'application/json');blob('d3',plist);blob('d4',guide);blob('d5',wrap,'text/html');
  $('dl').style.display='block';$('prog').value=65;
  $('log').textContent+='✓ Instant files ready below. Starting automatic .ipa build on the server…'+nl;
@@ -158,8 +169,8 @@ async function build(){
  }catch(e){
   $('log').textContent+=nl+'✓ Built locally in your browser (server API optional)'+nl;
  }
- $('log').textContent+=nl+'✅ Done! If your .ipa box is showing above, download it — then sign it with your Apple ID.';
+ $('log').textContent+=nl+'✅ Done! If your .ipa box is showing above, download it — then sign it with your Apple ID. Or tap the profile button to install directly on this device.';
  $('dl').style.display='block';$('prog').value=100;$('go').disabled=false;$('go').textContent=oldBtn;
 }
-sync();
+sync();updProfile();
 </script></body></html>
