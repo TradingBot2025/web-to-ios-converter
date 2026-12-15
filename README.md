@@ -2,10 +2,21 @@
 
 Turn any website into an installable iOS app for iPhone & iPad — full-screen, with an app icon.
 
-**Live app:** open the Vercel deployment for this repo (project `web-to-ios-converter`), e.g. `https://web-to-ios-converter.vercel.app`
+**Live app:** `https://web-to-ios-converter.vercel.app`
 
+## Download the ready-built .ipa (unsigned, sign it yourself)
 
-## How it works
+**Direct download:** https://github.com/TradingBot2025/web-to-ios-converter/releases/download/v1.0.0/WebToiOS-Unsigned.ipa
+
+Release page: https://github.com/TradingBot2025/web-to-ios-converter/releases/tag/v1.0.0 — `WebToiOS-Unsigned.ipa` (35.8 KB, sha256 `eae18c63b7b68424eb6c41be7360c69bc2f6171c951a5699c116fa71f8777b74`)
+
+This is a complete native iOS app (full-screen WKWebView). It is **unsigned on purpose** — Apple only allows signing with YOUR Apple ID, so you sign it at install time, your way:
+
+1. (Optional, before signing) Unzip the .ipa and edit `Payload/*.app/app-config.json` to set your app name, website URL and theme colour.
+2. Sign & install with **AltStore / SideStore / Sideloadly** (your free Apple ID, 7-day signing, re-sign to keep using it) or **Xcode** (free Apple ID), or a paid Apple Developer certificate ($99/yr) for 1-year/TestFlight/App Store use.
+3. The app then opens your URL full-screen on iPhone/iPad. No Android/APK — iOS only.
+
+How it works
 1. Paste your website URL, app name, Bundle ID and theme colour.
 2. Click **Build my free iOS app**.
 3. Download: `manifest.json` (PWA), `capacitor.config.json`, `Info.plist`, `BUILD_IOS.md`, `wrapper.html`.
@@ -23,6 +34,7 @@ Apple signing must use **your own** Apple ID / developer account — no public w
 - **Free (Mac/Xcode):** install Capacitor, `npx cap add ios`, open in Xcode, pick your free Apple ID under Signing & Capabilities (Xcode creates your free cert), Archive → Export .ipa.
 - **Free (Windows):** build an unsigned .ipa with Capacitor/Xcode-on-Mac/CI, then sideload with AltStore/Sideloadly using your free Apple ID (7-day re-sign).
 - **Paid ($99/yr Apple Developer):** add your certificate + provisioning profile, export a 1-year signed .ipa, or upload to TestFlight/App Store.
+- **Ready-built:** download `WebToiOS-Unsigned.ipa` from the v1.0.0 Release above and sideload/sign it yourself as described there.
 
 
 Exact commands are generated in the downloaded `BUILD_IOS.md` for your app name/URL/Bundle ID.
@@ -31,6 +43,7 @@ Exact commands are generated in the downloaded `BUILD_IOS.md` for your app name/
 ## Structure
 - `index.html` — the whole web app (UI, preview, downloads). Served at `/` by Vercel (`vercel.json` rewrite).
 - `api/build.ts` — plain-JS serverless build-plan API (no build step).
+- `ios-app/` — native WKWebView app source (`project.yml` for XcodeGen, `Sources/AppDelegate.swift`, `Sources/app-config.json`, `Info.plist`). Built unsigned by `.github/workflows/build-ipa.yml` on a macOS runner and attached to GitHub Releases.
 - `index.tsx` — legacy stub, unused.
 
 
