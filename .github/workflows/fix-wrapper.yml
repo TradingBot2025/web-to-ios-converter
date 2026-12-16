@@ -1,0 +1,34 @@
+name: Fix wrapper line one-off
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix quoting in patch file
+        run: |
+          python3 <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(".github/workflows/patch-fullscreen.yml")
+          t = p.read_text()
+          bs = chr(92); dq = chr(34); sq = chr(39)
+          bad = "location.replace(" + bs + dq + dq + "+url+" + dq + bs + dq + ")"
+          good = "location.replace(" + bs + dq + sq + "+url+" + sq + bs + dq + ")"
+          print("count", t.count(bad))
+          print("bad:", bad)
+          print("good:", good)
+          if t.count(bad) != 1:
+              sys.exit(1)
+          p.write_text(t.replace(bad, good))
+          print("FIXED")
+          PY
+      - name: Commit fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/patch-fullscreen.yml
+          git commit -m "fix: correct quoting in wrapper replacement" || echo "nothing to commit"
+          git push
