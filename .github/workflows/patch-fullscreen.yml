@@ -1,0 +1,49 @@
+name: Patch fullscreen profile one-off
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact replacements
+        run: |
+          python3 <<'PY'
+          import pathlib, sys
+          def rep(path, old, new):
+              p = pathlib.Path(path)
+              t = p.read_text()
+              n = t.count(old)
+              print(path, n, old[:70].replace(chr(10), " "))
+              if n != 1:
+                  print("FAIL count mismatch")
+                  sys.exit(1)
+              p.write_text(t.replace(old, new))
+          b = '<button class="btn big" id="go" onclick="build()">Build my free iOS app \u2192</button>'
+          rep("index.html", b, b + '<a id="profileBtnForm" class="btn big" style="display:block;text-align:center;text-decoration:none;margin-top:10px;background:#171a1d;color:#c8f169;border:1px solid #c8f169" href="/api/profile?name=My%20App&amp;url=https%3A%2F%2Fexample.com&amp;bundle=com.myapp.app">Download profile (.mobileconfig) - install directly on THIS iPhone/iPad, full-screen</a>')
+          rep("index.html", "display:'standalone',background_color:'#ffffff'", "display:'fullscreen',scope:'/',id:url,background_color:'#ffffff'")
+          rep("index.html", '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<style>', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#0b7a6e">\n<style>')
+          rep("index.html", "else{$('logoPreview').style.display='none';$('phoneIcon').style.display='none'}}", "else{$('logoPreview').style.display='none';$('phoneIcon').style.display='none'}try{updProfile()}catch(e){}}")
+          rep("index.html", "function updProfile(){let pb=$('profileBtn'),pb2=$('profileBtn2'),d7=$('d7');if(!pb&&!pb2&&!d7)return;", "function updProfile(){let pb=$('profileBtn'),pb2=$('profileBtn2'),d7=$('d7'),pb3=$('profileBtnForm');if(!pb&&!pb2&&!d7&&!pb3)return;")
+          rep("index.html", "if(pb)pb.href=href;if(pb2)pb2.href=href;if(d7)d7.href=href}", "if(pb)pb.href=href;if(pb2)pb2.href=href;if(pb3)pb3.href=href;if(d7)d7.href=href}")
+          rep("index.html", "standalone iOS app page", "redirect page (no iframe shell, opens full-screen)")
+          rep("index.html", "<style>html,body{margin:0;height:100%;height:100dvh}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src=\"'+url+'\"></iframe>", "<style>html,body{margin:0;height:100%;height:100dvh;background:#fff;font-family:system-ui}</style><script>location.replace(\""+url+"\")<\\/script><noscript><p><a href=\"'+url+'\">Open '+name+' full-screen</a></p></noscript>")
+          rep("index.html", "sync();updProfile();\n</script></body></html>", "try{var q=new URLSearchParams(location.search);var mk=q.get('make');if(mk=='gendr'){$('name').value='Gender';$('url').value='https://gendr.lovable.app';$('bundle').value='com.gender.app';document.getElementById('bundle').dataset.touched=1;$('color').value='#e75480';$('orient').value='Portrait'}var _n=q.get('name'),_u=q.get('url'),_b=q.get('bundle'),_c=q.get('color'),_o=q.get('orient');if(_n)$('name').value=_n;if(_u)$('url').value=clean(_u);if(_b){$('bundle').value=_b;document.getElementById('bundle').dataset.touched=1}if(_c&&/^#[0-9a-fA-F]{6}$/.test(_c))$('color').value=_c;if(_o)$('orient').value=_o}catch(e){}\nsync();updProfile();\n</script></body></html>")
+          rep("ios-app/Sources/AppDelegate.swift", "view.backgroundColor = colorFromHex(cfg.themeColor)", "view.backgroundColor = .white")
+          rep("ios-app/Sources/AppDelegate.swift", "        webView.backgroundColor = .clear\n        webView.isOpaque = false", "        webView.backgroundColor = .white\n        webView.isOpaque = true\n        webView.scrollView.bounces = false\n        webView.scrollView.bouncesZoom = false")
+          rep("ios-app/Sources/AppDelegate.swift", "        progress = UIProgressView(progressViewStyle: .default)\n        progress.translatesAutoresizingMaskIntoConstraints = false\n        progress.tintColor = .white\n        view.addSubview(progress)", "        progress = UIProgressView(progressViewStyle: .default)\n        progress.translatesAutoresizingMaskIntoConstraints = false\n        progress.tintColor = .clear\n        progress.trackTintColor = .clear\n        progress.isHidden = true")
+          rep("ios-app/Sources/AppDelegate.swift", "            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),\n            progress.topAnchor.constraint(equalTo: view.topAnchor),\n            progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),\n            progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),\n            progress.heightAnchor.constraint(equalToConstant: 2)", "            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)")
+          rep("ios-app/Sources/AppDelegate.swift", "progress.isHidden = wv.estimatedProgress >= 1.0", "progress.isHidden = true")
+          print("ALL PATCHES OK")
+          PY
+      - name: Commit patch
+        run: |
+          git diff --stat
+          git diff | head -n 250
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html ios-app/Sources/AppDelegate.swift
+          git commit -m "fix: true fullscreen no shell, visible profile download, make=gendr prefill" || echo "nothing to commit"
+          git push
