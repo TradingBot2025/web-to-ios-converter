@@ -92,7 +92,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = colorFromHex(cfg.themeColor)
+        view.backgroundColor = .white
         title = cfg.name ?? "My App"
         setNeedsStatusBarAppearanceUpdate()
 
@@ -125,8 +125,10 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         webView.translatesAutoresizingMaskIntoConstraints = false
         // TRUE edge-to-edge: no safe-area insetting, no indicator
         // insets, transparent background (no theme-colour shell bars).
-        webView.backgroundColor = .clear
-        webView.isOpaque = false
+        webView.backgroundColor = .white
+        webView.isOpaque = true
+        webView.scrollView.bounces = false
+        webView.scrollView.bouncesZoom = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.contentInset = .zero
         webView.scrollView.scrollIndicatorInsets = .zero
@@ -136,18 +138,15 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
         progress = UIProgressView(progressViewStyle: .default)
         progress.translatesAutoresizingMaskIntoConstraints = false
-        progress.tintColor = .white
-        view.addSubview(progress)
+        progress.tintColor = .clear
+        progress.trackTintColor = .clear
+        progress.isHidden = true
 
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            progress.topAnchor.constraint(equalTo: view.topAnchor),
-            progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            progress.heightAnchor.constraint(equalToConstant: 2)
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: .new, context: nil)
 
@@ -166,7 +165,7 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         if keyPath == "estimatedProgress", let wv = webView {
             progress.progress = Float(wv.estimatedProgress)
-            progress.isHidden = wv.estimatedProgress >= 1.0
+            progress.isHidden = true
         }
     }
 
